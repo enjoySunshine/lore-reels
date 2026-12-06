@@ -14,6 +14,7 @@ import type { ByteSource } from '../core/source.shared.js';
 import type { WriteOptions } from '../core/types.js';
 import type { InternalPatch } from '../mapping/common.js';
 import { applyId3Patch } from '../mapping/id3v2.js';
+import { applyChapterFrames } from './chapters.js';
 import { decodeFrameData, decodeText, encodeFrame, type Frame, makeFrames, syncSafe } from './frames.js';
 
 const MAX_TAG_SIZE = 64 * 1024 * 1024;
@@ -222,6 +223,7 @@ export async function buildId3Update(
   for (const [key, value] of Object.entries(patch.native ?? {})) {
     replace(key, value);
   }
+  applyChapterFrames(frames, patch.chapters);
 
   const encoded = frames.map(encodeFrame);
   const length = encoded.reduce((sum, frame) => sum + frame.length, 0);

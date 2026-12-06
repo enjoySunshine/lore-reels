@@ -102,6 +102,17 @@ describe('browser root entry', () => {
     expect(after.common.title).toBe('Browser Test');
   });
 
+  it('writes MP3 chapters from a Blob input and reads them back', async () => {
+    const blob = toBlob(await loadMp3());
+    const chapters = [
+      { title: '引子', start: 0, end: 0.4 },
+      { title: '主歌', start: 0.4, end: 1.2 }
+    ];
+    const updated = await updateBuffer(blob, { chapters });
+    const metadata = await parseBuffer(updated, 'audio/mpeg', { includeChapters: true });
+    expect(metadata.common.chapters?.map(({ title, start, end }) => ({ title, start, end }))).toEqual(chapters);
+  });
+
   it('reports malformed native FLAC artwork as InvalidPatchError in the browser decoder path', async () => {
     const flac = makeFlac();
     const globalWithBuffer = globalThis as typeof globalThis & { Buffer: typeof Buffer | undefined };

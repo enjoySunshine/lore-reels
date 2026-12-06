@@ -167,14 +167,20 @@ interface CustomTagPatch {
   grouping?: TextPatch;
   subtitles?: TextPatch;
   /**
-   * Common chapter metadata to write as an MP4 Nero chapter list.
+   * Common chapter metadata. MP3, ADTS AAC and WAV write ID3v2 CHAP frames with
+   * an ordered top-level CTOC; MP4 writes a Nero chapter list.
    * The same values are accepted from ICommonTagsResult.chapters.
    * Undefined preserves existing chapters, null/[] removes them, an array replaces.
-   * Uses each chapter's timeScale (default 1). Supports at most 255 chapters
-   * and 255 UTF-8 bytes per title, with increasing starts before movie duration.
-   * Explicit ends must match the next start or movie duration; URLs/images are
-   * unsupported. Replacing/removing chapters retires dedicated QuickTime chapter
-   * tracks, but leaves their media bytes intact. No QuickTime tracks are written.
+   * MP4 uses each chapter's timeScale (default 1); ID3 chapters always use seconds.
+   * MP4 supports at most 255 chapters and 255 UTF-8 bytes per title, with
+   * increasing starts before movie duration and ends matching the next start or
+   * movie duration; URLs/images are unsupported there.
+   * ID3 chapters accept non-chronological order and explicit gaps, overlaps and
+   * ends, preserve array order through the CTOC, and keep untitled chapters
+   * untitled. Chapter URLs are stored as embedded WXXX frames; chapter pictures
+   * are rejected. IDs default to `chapter1`, `chapter2`, ... and must be unique
+   * Latin-1 strings without NUL characters. Replacing/removing chapters retires
+   * dedicated QuickTime chapter tracks on MP4, but leaves their media bytes intact.
    */
   chapters?: readonly IChapter[] | null;
   website?: TextPatch;

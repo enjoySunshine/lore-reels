@@ -572,7 +572,7 @@ it.each(cases)('saves the editable common artist model without losing pending ed
   }
 });
 
-it('preserves loaded ID3v2.4 common chapters during unrelated MediaFile saves', async () => {
+it('preserves loaded ID3v2.4 common chapters during unrelated MediaFile saves and saves chapter edits', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'mm-common-id3-chapters-'));
   try {
     const file = join(directory, 'chapters.mp3');
@@ -595,21 +595,27 @@ it('preserves loaded ID3v2.4 common chapters during unrelated MediaFile saves', 
       expect(saved.common.chapters).toEqual(before);
       expect(nativeChapters(saved)).toEqual(frames);
     }
-    media.metadata.common.chapters![0].title = 'Unsupported chapter edit';
-    await expect(media.save()).rejects.toBeInstanceOf(UnsupportedFeatureError);
-    expect((await parseFile(file)).common.chapters).toEqual(before);
+    media.metadata.common.chapters![0].title = 'Edited chapter title';
+    await media.save();
+    const saved = await parseFile(file, { includeChapters: true });
+    expect(saved.common.chapters?.[0].title).toBe('Edited chapter title');
+    expect(saved.common.chapters?.map(({ id, start, end }) => ({ id, start, end }))).toEqual(
+      before.map(({ id, start, end }) => ({ id, start, end }))
+    );
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
 
-it.each(cases.filter(testCase => testCase.format !== 'mp4'))(
+it.each(cases.filter(testCase => !['mp4', 'mp3', 'aac', 'wav'].includes(testCase.format)))(
   'rejects explicit common chapter writes and removals for $fixture',
   async ({ fixture }) => {
     const input = await inputFor(fixture);
     const before = Buffer.from(input);
     for (const chapters of [[{ title: 'Chapter', start: 0 }], [], null]) {
-      await expect(updateBuffer(input, { chapters })).rejects.toThrow('Chapter writing is only supported for MP4');
+      await expect(updateBuffer(input, { chapters })).rejects.toThrow(
+        'Chapter writing is only supported for MP4, MP3, ADTS AAC and WAV'
+      );
     }
     expect(input).toEqual(before);
   }
